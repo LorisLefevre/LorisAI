@@ -1,0 +1,156 @@
+* {
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+    background-color: #0f172a;
+    color: #f8fafc;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+}
+
+.profile-card {
+    background: #1e293b;
+    padding: 32px;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+    width: 90%;
+    max-width: 520px;
+    border: 1px solid #334155;
+}
+
+.profile-header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid #334155;
+    padding-bottom: 12px;
+}
+
+.btn-back {
+    color: #38bdf8;
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: color 0.15s;
+}
+
+.btn-back:hover {
+    color: #7dd3fc;
+    text-decoration: underline;
+}
+
+.profile-header h2 {
+    margin: 0;
+    color: #ffffff;
+    font-size: 1.4rem;
+}
+
+.form-row {
+    display: flex;
+    gap: 16px;
+}
+
+.form-row .form-group {
+    flex: 1;
+}
+
+.form-group {
+    margin-bottom: 18px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 0.9rem;
+    color: #94a3b8;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.form-group input:focus {
+    border-color: #38bdf8;
+}
+
+.btn-save {
+    width: 100%;
+    background-color: #0284c7;
+    color: #ffffff;
+    padding: 12px 16px;
+    border: none;
+    border-radius: 6px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    margin-top: 10px;
+}
+
+.btn-save:hover {
+    background-color: #0369a1;
+}
+
+.alert {
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin-bottom: 18px;
+    font-size: 0.9rem;
+}
+
+.alert-danger {
+    background: #7f1d1d;
+    color: #fecaca;
+    border: 1px solid #991b1b;
+}
+
+.alert-success {
+    background: #14532d;
+    color: #bbf7d0;
+    border: 1px solid #166534;
+}
+
+/* Support Thème Clair */
+html.light-theme body {
+    background-color: #f1f5f9;
+    color: #0f172a;
+}
+
+html.light-theme .profile-card {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+}
+
+html.light-theme .profile-header {
+    border-bottom-color: #e2e8f0;
+}
+
+html.light-theme .profile-header h2 {
+    color: #0f172a;
+}
+
+html.light-theme .form-group label {
+    color: #64748b;
+}
+
+html.light-theme .form-group input {
+    background: #f8fafc;
+    color: #0f172a;
+    border-color: #cbd5e1;
+}

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LorisAI - Fichiers envoyés</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="files-container">
+        <header class="files-header">
+            <a href="{{ url_for('chat') }}" class="btn btn-secondary">⬅ Retour au chat</a>
+            <h2>📁 Fichiers du dossier /uploads</h2>
+            <div style="width: 140px;"></div>
+        </header>
+
+        <div class="files-grid">
+            {% if files %}
+                {% for file in files %}
+                <div class="file-card">
+                    <div class="file-preview">
+                        {% if file.is_image %}
+                            <img src="{{ url_for('get_uploaded_file', filename=file.id) }}"
+                                 alt="{{ file.name }}"
+                                 class="zoomable-img"
+                                 loading="lazy"
+                                 title="Cliquer pour agrandir">
+                        {% else %}
+                            <div class="file-icon">📄</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="file-info">
+                        <span class="file-name" title="{{ file.name }}">{{ file.name }}</span>
+                        <span class="file-meta">{{ file.size }}</span>
+                    </div>
+
+                    <div class="file-actions">
+                        <a href="{{ url_for('download_uploaded_file', file_id=file.id) }}" class="btn btn-download" title="Télécharger sur mon PC">
+                            💾 Enregistrer
+                        </a>
+                        <form action="{{ url_for('delete_uploaded_file', file_id=file.id) }}" method="POST" onsubmit="return confirm('Supprimer définitivement ce fichier ?');">
+                            <button type="submit" class="btn btn-delete" title="Supprimer du serveur">
+                                🗑️
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state">
+                    <p>Aucun fichier enregistré sur votre compte.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Modale d'agrandissement -->
+    <div class="image-modal" id="imageModal">
+        <button class="modal-close-btn" id="closeModalBtn" title="Fermer (Échap)">✕</button>
+        <img id="modalImg" src="" alt="Agrandissement">
+    </div>
+
+    <script>
+        const modal = document.getElementById('imageModal');
+        const modalImg = document.getElementById('modalImg');
+        const closeBtn = document.getElementById('closeModalBtn');
+
+        document.querySelectorAll('.zoomable-img').forEach(img => {
+            img.addEventListener('click', () => {
+                modalImg.src = img.src;
+                modal.classList.add('open');
+            });
+        });
+
+        function closeModal() {
+            modal.classList.remove('open');
+            modalImg.src = '';
+        }
+
+        closeBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => {
+            if (e.target !== modalImg) closeModal();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modal.classList.contains('open')) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>

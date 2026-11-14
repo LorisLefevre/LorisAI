@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LorisAI - Coding</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style_coding.css') }}?v=6">
+</head>
+<body>
+    <div class="app-layout coding-layout" id="appLayout" data-user="{{ prenom }}">
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- ZONE CENTRALE DE CODE -->
+        <main class="chat-container">
+            <header class="chat-header">
+                <div class="header-left">
+                    <a href="{{ url_for('index') }}" class="btn btn-back" title="Retour au Chat">
+                        💬 Chat
+                    </a>
+
+                    <!-- Sélecteur de modèle pour le Coding -->
+                    <select id="codeModelSelector" class="model-select-dropdown" style="margin-left: 8px; padding: 6px 10px; border-radius: 6px; background: #2b2d31; color: white; border: 1px solid #4f545c; font-size: 0.85em; cursor: pointer;">
+                        <option value="cloud" selected>☁️ LorisAI Cloud (Ultra-Rapide)</option>
+                        <option value="small">LorisAI Small (1.5B)</option>
+                        <option value="medium">LorisAI Medium (3B)</option>
+                        <option value="big">LorisAI Big (7B)</option>
+                    </select>
+                </div>
+                <h3 id="currentConvoHeaderTitle" class="header-center">LorisAI - Coding</h3>
+                <div class="header-right">
+                    <span>Connecté : <strong>{{ prenom }}</strong></span>
+                    <a href="{{ url_for('logout') }}" class="btn btn-logout">Déconnexion</a>
+                    <!-- Bouton pour ouvrir la barre latérale droite -->
+                    <button type="button" class="btn btn-icon btn-toggle-sidebar" id="toggleSidebarBtn" title="Historique des codes">
+                        ☰
+                    </button>
+                </div>
+            </header>
+
+            <div class="chat-box" id="codeChatBox"></div>
+
+            <form class="chat-input-area" id="codeForm">
+                <div class="input-controls-row">
+                    <textarea id="codeInput" rows="2" placeholder="Décris le code que tu veux générer (Entrée pour saut de ligne)..." autocomplete="off"></textarea>
+                    <button type="submit" class="btn btn-primary" id="codeSendBtn">Générer</button>
+                </div>
+            </form>
+        </main>
+
+        <!-- VOLET LATÉRAL POSITIONNÉ À DROITE -->
+        <aside class="sidebar sidebar-right" id="sidebar">
+            <div class="sidebar-header">
+                <button type="button" class="btn-new-chat" id="newChatBtn">
+                    <span>➕</span> Nouveau script
+                </button>
+                <button type="button" class="btn-close-sidebar" id="closeSidebarBtn" title="Fermer le menu">✕</button>
+            </div>
+            <div class="conversations-list" id="convoList"></div>
+        </aside>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/coding.js') }}?v=7"></script>
+</body>
+</html>

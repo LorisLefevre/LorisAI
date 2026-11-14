@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LorisAI - Gérer ma mémoire</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style_memory.css') }}?v=2">
+    <script>
+        (function() {
+            if (localStorage.getItem("lorisai_theme") === "light") {
+                document.documentElement.classList.add("light-theme");
+            }
+        })();
+    </script>
+</head>
+<body>
+    <div class="memory-container">
+        <header class="memory-header">
+            <div class="header-left">
+                <a href="{{ url_for('chat') }}" class="btn-back">⬅ Retour au chat</a>
+                <h2>🧠 Mémoire personnalisée de LorisAI</h2>
+            </div>
+            <div class="global-badge">
+                Total : <strong>{{ total_used }}</strong> / {{ total_slots }} faits mémorisés
+            </div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Formulaire d'ajout avec choix de catégorie -->
+        <section class="add-memory-card">
+            <h3>Ajouter un fait ou une directive</h3>
+            <form action="{{ url_for('memory_Page') }}" method="POST" class="add-memory-form">
+                <div class="form-row-category">
+                    <label for="categorySelect">Catégorie cible :</label>
+                    <select id="categorySelect" name="category" class="category-dropdown">
+                        <option value="personal">👤 Informations personnelles ({{ categories.personal.available }} slots restants)</option>
+                        <option value="preferences">⚙️ Préférences de réponses ({{ categories.preferences.available }} slots restants)</option>
+                        <option value="complementary">📌 Informations complémentaires ({{ categories.complementary.available }} slots restants)</option>
+                    </select>
+                </div>
+
+                <textarea
+                    name="memory_text"
+                    rows="3"
+                    placeholder="Ex: 'Je préfère les explications brèves avec des listes à puces', 'Je programme en Python', etc."
+                    required></textarea>
+
+                <div class="form-footer">
+                    <button type="submit" class="btn btn-primary">
+                        💾 Enregistrer dans la catégorie
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Barre d'onglets pour naviguer entre les catégories -->
+        <div class="tabs-header">
+            <button type="button" class="tab-btn active" onclick="switchCategory('personal')">
+                👤 Informations personnelles ({{ categories.personal.used }}/20)
+            </button>
+            <button type="button" class="tab-btn" onclick="switchCategory('preferences')">
+                ⚙️ Préférences de réponses ({{ categories.preferences.used }}/20)
+            </button>
+            <button type="button" class="tab-btn" onclick="switchCategory('complementary')">
+                📌 Complémentaires ({{ categories.complementary.used }}/20)
+            </button>
+        </div>
+
+        <!-- Contenu des onglets -->
+        {% for cat_key, cat_data in categories.items() %}
+        <section class="tab-content {% if cat_key == 'personal' %}active{% endif %}" id="tab-{{ cat_key }}">
+            <div class="category-bar">
+                <h4>{{ cat_data.icon }} {{ cat_data.label }}</h4>
+                <span class="slot-counter">{{ cat_data.available }} slots restants sur {{ cat_data.limit }}</span>
+            </div>
+
+            {% if cat_data['items'] %}
+            <div class="memory-grid">
+                {% for item in cat_data['items'] %}
+                <div class="memory-card">
+                    <div class="memory-view-mode" id="view-{{ item.id }}">
+                        <p class="memory-text">{{ item.text }}</p>
+                        <div class="memory-actions">
+                            <button type="button" class="btn-action edit-btn" onclick="enableEdit('{{ item.id }}')">✏️</button>
+                            <form action="{{ url_for('delete_memory_route', memory_id=item.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Supprimer cet élément ?');">
+                                <button type="submit" class="btn-action delete-btn">🗑️</button>
+                            </form>
+                     </div>
+                    </div>
+
+                    <!-- Mode édition directe -->
+                    <form action="{{ url_for('update_memory_route', memory_id=item.id) }}" method="POST" class="memory-edit-mode" id="edit-{{ item.id }}" style="display: none;">
+                        <textarea name="updated_text" rows="3" required>{{ item.text }}</textarea>
+                        <div class="edit-actions">
+                            <button type="submit" class="btn btn-save-small">Valider</button>
+                            <button type="button" class="btn btn-cancel-small" onclick="disableEdit('{{ item.id }}')">Annuler</button>
+                        </div>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <p>Aucune donnée enregistrée dans « {{ cat_data.label }} ».</p>
+            </div>
+        {% endif %}
+            </section>
+                {% endfor %}
+            </div>
+
+    <script src="{{ url_for('static', filename='js/memory.js') }}"></script>
+</body>
+</html>
