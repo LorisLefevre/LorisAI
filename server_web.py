@@ -4,9 +4,35 @@ import os
 import shutil
 import socket
 import ssl
+import time
 import uuid
 
+
+from werkzeug.utils import secure_filename
+from modules.file_analyzer import extract_document_content
+from brain import get_ai_response, ask_work_llm, ask_work_vision, ask_chat_vision
+
 import bcrypt
+
+
+from brain import get_ai_response
+# 1. Imports de configuration et de persistance
+from config import AppConfig
+from database_requests import (
+    delete_user_conversation_from_db,
+    get_db_connection,
+    get_user_conversations_from_db,
+    login_required,
+    save_user_conversations_to_db,
+    get_user_profile_from_db,
+    update_user_profile_in_db,
+    MAX_MEMORY_SLOTS,
+    create_user_memory,
+    get_user_memories_by_category,
+    update_user_memory,
+    delete_user_memory,
+    get_user_memory_context
+)
 from dotenv import load_dotenv
 from flask import (
     Flask,
@@ -17,47 +43,33 @@ from flask import (
     render_template,
     request,
     send_file,
-    send_from_directory,
     session,
     url_for,
-)
-from werkzeug.utils import secure_filename
-
-from brain import get_ai_response
-from config import AppConfig
-from database_requests import (
-    MAX_MEMORY_SLOTS,
-    create_user_memory,
-    delete_user_conversation_from_db,
-    delete_user_memory,
-    get_db_connection,
-    get_user_conversations_from_db,
-    get_user_memories_by_category,
-    get_user_memory_context,
-    get_user_profile_from_db,
-    login_required,
-    save_user_conversations_to_db,
-    update_user_memory,
-    update_user_profile_in_db,
+    send_from_directory,
 )
 from modules.coding import CodingEngine
-from modules.vision_image import Vision_Image
 
+
+
+from werkzeug.utils import secure_filename
+
+# 2. Chargement des variables d'environnement
 load_dotenv()
 
+# 3. Initialisation et configuration de Flask
 app = Flask(__name__)
 app.config.from_object(AppConfig)
 app.secret_key = AppConfig.SECRET_KEY
 
+# 4. Dossier de réception des uploads
 UPLOAD_FOLDER = AppConfig.UPLOAD_FOLDER
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-# Instanciation des moteurs d'IA (version Web/GitHub sans qa_analyzer)
-vision_engine = Vision_Image()
+# 5. Instanciations des moteurs d'IA
+
 coding_engine = CodingEngine()
 
 # --- Routes d'authentification et navigation ---
-
 @app.route("/")
 def index():
     if "user_id" in session:
@@ -224,7 +236,6 @@ def logout():
     flash("Vous avez été déconnecté.", "success")
     return redirect(url_for("login"))
 
-
 # --- Route API principale de chat et analyse d'image ---
 @app.route("/api/chat", methods=["POST"])
 @login_required
@@ -234,6 +245,7 @@ def api_chat():
     prompt = request.form.get("prompt", "").strip()
     model_tier = request.form.get("model_tier", "cloud")
 
+    # Récupération du contexte mémoire de l'utilisateur connecté
     memory_context = get_user_memory_context(user_id)
 
     existing_image_name = request.form.get("existing_image_name")
@@ -317,30 +329,21 @@ def api_chat():
     media_url = None
     media_type = None
 
-    # --- TRAITEMENT DU CAS AVEC IMAGE (via Vision_Image uniquement) ---
+    # --- TRAITEMENT DU CAS AVEC IMAGE ---
     if image_path:
-        description = vision_engine.analyze_image(image_path)
-        if prompt:
-            ai_query = (
-                f"Analyse visuelle de l'image envoyée : {description}\n"
-                f"Question ou demande de l'utilisateur à propos de cette image : {prompt}"
-            )
-            final_response = get_ai_response(
-                ai_query,
-                user_name,
-                model_tier=model_tier,
-                memory_context=memory_context,
-            )
-        else:
-            final_response = description
-
-    # --- TRAITEMENT DU CAS TEXTE SEUL ---
+        final_response = ask_chat_vision(
+            image_path=image_path,
+            prompt=prompt,
+            user_name=user_name,
+            memory_context=memory_context
+        )
+    # --- TRAITEMENT DU CAS TEXTE SEUL (QUESTIONS GÉNÉRALES AU LLM) ---
     elif prompt:
         final_response = get_ai_response(
             prompt,
             user_name,
             model_tier=model_tier,
-            memory_context=memory_context,
+            memory_context=memory_context
         )
 
     else:
@@ -353,17 +356,17 @@ def api_chat():
         "media_url": media_url,
         "media_type": media_type,
     })
-
-
 # --- Gestion des fichiers et galerie uploads ---
 
 @app.route("/uploads/<filename>")
 @login_required
 def get_uploaded_file(filename):
+    """Sert l'image soit depuis le disque, soit depuis MySQL en fallback."""
     local_path = os.path.join(UPLOAD_FOLDER, filename)
     if os.path.isfile(local_path):
         return send_from_directory(UPLOAD_FOLDER, filename)
 
+    # Fallback MySQL si c'est un UUID demandé via l'API
     user_id = session.get("user_id")
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
@@ -389,9 +392,11 @@ def get_uploaded_file(filename):
 @app.route("/uploads/download/<file_id>")
 @login_required
 def download_uploaded_file(file_id):
+    """Permet de télécharger le fichier de l'utilisateur connecté."""
     user_id = session.get("user_id")
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
+    # Vérifie strictement que le fichier appartient à l'utilisateur courant
     cursor.execute(
         "SELECT image, mimetype, filename FROM Loris_AI_Images WHERE id = %s AND user_id = %s",
         (file_id, user_id),
@@ -414,11 +419,13 @@ def download_uploaded_file(file_id):
 @app.route("/uploads/delete/<file_id>", methods=["POST"])
 @login_required
 def delete_uploaded_file(file_id):
+    """Supprime le fichier de la base de données et du cache disque éventuel."""
     user_id = session.get("user_id")
 
     try:
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
+        # Récupère le nom de fichier avant suppression pour nettoyer le disque si besoin
         cursor.execute(
             "SELECT filename FROM Loris_AI_Images WHERE id = %s AND user_id = %s",
             (file_id, user_id)
@@ -432,6 +439,7 @@ def delete_uploaded_file(file_id):
             )
             conn.commit()
 
+            # Nettoie aussi le cache physique si le fichier avait été copié dans UPLOAD_FOLDER
             for fname in os.listdir(UPLOAD_FOLDER):
                 if file_id in fname:
                     try:
@@ -445,38 +453,35 @@ def delete_uploaded_file(file_id):
         print(f"[!] Erreur SQL suppression image : {e}")
 
     return redirect(url_for("generated_files"))
-
-
 @app.route("/api/uploads/list")
 @login_required
 def list_uploaded_images():
-    user_id = session.get("user_id")
+  user_id = session.get("user_id")
 
-    conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
-    cursor.execute(
-        """
+  conn = get_db_connection()
+  cursor = conn.cursor(dictionary=True)
+  cursor.execute(
+      """
         SELECT id, filename, updated_at 
         FROM Loris_AI_Images 
         WHERE user_id = %s 
         ORDER BY updated_at DESC
-        """,
-        (user_id,),
-    )
-    rows = cursor.fetchall()
-    cursor.close()
-    conn.close()
+    """,
+      (user_id,),
+  )
+  rows = cursor.fetchall()
+  cursor.close()
+  conn.close()
 
-    images = [
-        {
-            "id": r["id"],
-            "filename": r["filename"],
-            "url": f"/uploads/{r['id']}",
-        }
-        for r in rows
-    ]
+  images = []
+  for r in rows:
+    images.append({
+        "id": r["id"],
+        "filename": r["filename"],
+        "url": f"/uploads/{r['id']}",
+    })
 
-    return jsonify({"images": images})
+  return jsonify({"images": images})
 
 
 @app.route("/generatedfiles")
@@ -488,6 +493,7 @@ def generated_files():
     try:
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
+        # 1. Ne récupère QUE les fichiers de l'utilisateur connecté
         cursor.execute(
             """
             SELECT id, filename, mimetype, LENGTH(image) AS size_bytes, updated_at
@@ -519,58 +525,58 @@ def generated_files():
 
 
 @app.route("/coding")
-@login_required
 def coding_page():
-    user_prenom = session.get("prenom", "Loris")
-    return render_template("coding.html", prenom=user_prenom)
+  user_prenom = session.get("user", "Loris")
+  return render_template("coding.html", prenom=user_prenom)
 
 
 @app.route("/api/coding", methods=["POST"])
-@login_required
 def api_coding():
     data = request.get_json() or {}
     prompt = data.get("prompt", "").strip()
-    model_tier = data.get("model_tier", "cloud")
+    model_tier = data.get("model_tier", "medium")  # <-- RÉCUPÉRATION DU MODÈLE ICI
 
     if not prompt:
         return jsonify({"error": "Demande vide."}), 400
 
-    reply = coding_engine.generate_response(prompt, model_tier=model_tier)
+    reply = coding_engine.generate_response(prompt, model_tier=model_tier) # <-- TRANSMISSION ICI
     return jsonify({"reply": reply})
 
 
 @app.route("/profile", methods=["GET", "POST"])
 @login_required
 def profile_Page():
-    user_id = session.get("user_id")
+  user_id = session.get("user_id")
 
-    if request.method == "POST":
-        nom = request.form.get("nom", "").strip()
-        prenom = request.form.get("prenom", "").strip()
-        datenaissance = request.form.get("datenaissance")
-        email = request.form.get("email", "").strip()
+  if request.method == "POST":
+    nom = request.form.get("nom", "").strip()
+    prenom = request.form.get("prenom", "").strip()
+    datenaissance = request.form.get("datenaissance")
+    email = request.form.get("email", "").strip()
 
-        if not (nom and prenom and datenaissance and email):
-            flash("Tous les champs sont obligatoires.", "danger")
-        else:
-            success, message = update_user_profile_in_db(
-                user_id, nom, prenom, datenaissance, email
-            )
-            if success:
-                session["prenom"] = prenom
-                session["nom"] = nom
-                flash(message, "success")
-            else:
-                flash(message, "danger")
+    if not (nom and prenom and datenaissance and email):
+      flash("Tous les champs sont obligatoires.", "danger")
+    else:
+      success, message = update_user_profile_in_db(
+          user_id, nom, prenom, datenaissance, email
+      )
+      if success:
+        # Met à jour le prénom et le nom en session pour le header
+        session["prenom"] = prenom
+        session["nom"] = nom
+        flash(message, "success")
+      else:
+        flash(message, "danger")
 
-    user_data = get_user_profile_from_db(user_id)
-    if not user_data:
-        flash("Impossible de charger les données du profil.", "danger")
-        return redirect(url_for("chat"))
+  # Récupération des données fraîches depuis MySQL
+  user_data = get_user_profile_from_db(user_id)
+  if not user_data:
+    flash("Impossible de charger les données du profil.", "danger")
+    return redirect(url_for("chat"))
 
-    return render_template(
-        "profile.html", user=user_data, prenom=session.get("prenom")
-    )
+  return render_template(
+      "profile.html", user=user_data, prenom=session.get("prenom")
+  )
 
 
 @app.route("/memory", methods=["GET", "POST"])
@@ -587,10 +593,11 @@ def memory_Page():
             flash(msg, "success" if success else "danger")
         return redirect(url_for("memory_Page"))
 
+    # Récupération groupée par catégorie
     categorized_memories = get_user_memories_by_category(user_id)
 
-    total_used = sum(c["used"] for c in categorized_memories.values())
-    total_slots = sum(c["limit"] for c in categorized_memories.values())
+    total_used = sum(c['used'] for c in categorized_memories.values())
+    total_slots = sum(c['limit'] for c in categorized_memories.values())
 
     return render_template(
         "memory.html",
@@ -604,91 +611,176 @@ def memory_Page():
 @app.route("/memory/update/<memory_id>", methods=["POST"])
 @login_required
 def update_memory_route(memory_id):
-    user_id = session.get("user_id")
-    new_text = request.form.get("updated_text", "").strip()
+  user_id = session.get("user_id")
+  new_text = request.form.get("updated_text", "").strip()
 
-    success, msg = update_user_memory(user_id, memory_id, new_text)
-    flash(msg, "success" if success else "danger")
-    return redirect(url_for("memory_Page"))
+  success, msg = update_user_memory(user_id, memory_id, new_text)
+  flash(msg, "success" if success else "danger")
+  return redirect(url_for("memory_Page"))
 
 
 @app.route("/memory/delete/<memory_id>", methods=["POST"])
 @login_required
 def delete_memory_route(memory_id):
-    user_id = session.get("user_id")
-    success, msg = delete_user_memory(user_id, memory_id)
-    flash(msg, "success" if success else "danger")
-    return redirect(url_for("memory_Page"))
+  user_id = session.get("user_id")
+  success, msg = delete_user_memory(user_id, memory_id)
+  flash(msg, "success" if success else "danger")
+  return redirect(url_for("memory_Page"))
 
 
 @app.route("/delete-account", methods=["POST"])
 def delete_account():
-    user_id = session.get("user_id")
-    if not user_id:
-        flash("Vous devez être connecté pour supprimer votre compte.", "danger")
-        return redirect(url_for("login"))
+  # 1. Vérification de la session
+  user_id = session.get("user_id")
+  if not user_id:
+    flash("Vous devez être connecté pour supprimer votre compte.", "danger")
+    return redirect(url_for("login"))
 
-    try:
-        conn = get_db_connection()
-        cursor = conn.cursor()
+  try:
+    conn = get_db_connection()
+    cursor = conn.cursor()
 
-        cursor.execute("DELETE FROM Loris_AI_Users WHERE id = %s", (user_id,))
-        conn.commit()
-        cursor.close()
-        conn.close()
+    # 2. Suppression de l'utilisateur dans MySQL (cascade sur Loris_AI_Conversations)
+    cursor.execute("DELETE FROM Loris_AI_Users WHERE id = %s", (user_id,))
+    conn.commit()
+    cursor.close()
+    conn.close()
 
-        user_upload_dir = os.path.join("uploads", str(user_id))
-        if os.path.exists(user_upload_dir):
-            shutil.rmtree(user_upload_dir)
+    # 3. Suppression du dossier privé d'uploads de l'utilisateur
+    user_upload_dir = os.path.join("uploads", str(user_id))
+    if os.path.exists(user_upload_dir):
+      shutil.rmtree(user_upload_dir)
 
-        session.clear()
-        flash(
-            "Votre compte ainsi que toutes vos données ont été définitivement supprimés.",
-            "success",
-        )
-        return redirect(url_for("login"))
+    # 4. Destruction de la session navigateur
+    session.clear()
+    flash(
+        "Votre compte ainsi que toutes vos données ont été définitivement"
+        " supprimés.",
+        "success",
+    )
+    return redirect(url_for("login"))
 
-    except Exception as e:
-        flash(f"Erreur lors de la suppression du compte : {e}", "danger")
-        return redirect(url_for("chat"))
-
+  except Exception as e:
+    flash(f"Erreur lors de la suppression du compte : {e}", "danger")
+    return redirect(url_for("chat"))
 
 @app.route("/api/conversations", methods=["GET"])
 def api_get_conversations():
-    user_id = session.get("user_id")
-    if not user_id:
-        return jsonify({"error": "Non authentifié"}), 401
+  user_id = session.get("user_id")
+  if not user_id:
+    return jsonify({"error": "Non authentifié"}), 401
 
-    convo_type = request.args.get("type", "chat")
-    convos = get_user_conversations_from_db(user_id, convo_type=convo_type)
-    return jsonify(convos)
+  convo_type = request.args.get("type", "chat")
+  convos = get_user_conversations_from_db(user_id, convo_type=convo_type)
+  return jsonify(convos)
 
 
 @app.route("/api/conversations", methods=["POST"])
 def api_save_conversations():
-    user_id = session.get("user_id")
-    if not user_id:
-        return jsonify({"error": "Non authentifié"}), 401
+  user_id = session.get("user_id")
+  if not user_id:
+    return jsonify({"error": "Non authentifié"}), 401
 
-    data = request.get_json() or []
-    convo_type = request.args.get("type", "chat")
-    success = save_user_conversations_to_db(user_id, data, convo_type=convo_type)
-    return jsonify({"status": "ok" if success else "error"})
+  data = request.get_json() or []
+  convo_type = request.args.get("type", "chat")
+  success = save_user_conversations_to_db(user_id, data, convo_type=convo_type)
+  return jsonify({"status": "ok" if success else "error"})
 
 
 @app.route("/api/conversations/<convo_id>", methods=["DELETE"])
 def api_delete_conversation(convo_id):
-    user_id = session.get("user_id")
-    if not user_id:
-        return jsonify({"error": "Non authentifié"}), 401
+  user_id = session.get("user_id")
+  if not user_id:
+    return jsonify({"error": "Non authentifié"}), 401
 
-    success = delete_user_conversation_from_db(user_id, convo_id)
-    return jsonify({"status": "ok" if success else "error"})
+  success = delete_user_conversation_from_db(user_id, convo_id)
+  return jsonify({"status": "ok" if success else "error"})
+
+
+@app.route('/work')
+@login_required
+def work_page():
+    user_prenom = session.get("prenom", "Ami")
+    return render_template("work.html", prenom=user_prenom)
+
+
+@app.route('/api/work', methods=['POST'])
+@login_required
+def api_work():
+    user_id = session.get("user_id")
+    user_prenom = session.get("prenom", "Ami")
+    user_prompt = (request.form.get("prompt") or "").strip()
+    model_tier = request.form.get("model_tier", "cloud")
+    existing_doc_name = request.form.get("existing_doc_name")
+    uploaded_file = request.files.get("document")
+
+    saved_doc_name = None
+    doc_filepath = None
+
+    # 1. Sauvegarde ou récupération du document
+    if uploaded_file and uploaded_file.filename:
+        safe_name = f"{int(time.time())}_{secure_filename(uploaded_file.filename)}"
+        doc_filepath = os.path.join(app.config["UPLOAD_FOLDER"], safe_name)
+        uploaded_file.save(doc_filepath)
+        saved_doc_name = safe_name
+    elif existing_doc_name:
+        safe_existing = secure_filename(existing_doc_name)
+        candidate_path = os.path.join(app.config["UPLOAD_FOLDER"], safe_existing)
+        if os.path.exists(candidate_path):
+            doc_filepath = candidate_path
+            saved_doc_name = safe_existing
+
+    # 2. Extraction du contenu via file_analyzer.py
+    document_block = ""
+    if doc_filepath:
+        char_limit = 40000 if model_tier == "cloud" else 8000
+        extraction = extract_document_content(doc_filepath, max_chars=char_limit)
+
+        if not extraction["success"]:
+            return jsonify({
+                "response": f"⚠️ {extraction['error']}",
+                "saved_doc_name": saved_doc_name
+            })
+
+        img_note = ""
+        if extraction["image_count"] > 0:
+            img_note = f"\n[Note : Ce document contient également {extraction['image_count']} image(s) intégrée(s).]"
+
+        document_block = (
+            f"=== DOCUMENT : {extraction['filename']} ==={img_note}\n"
+            f"{extraction['text']}\n"
+            f"=== FIN DU DOCUMENT ===\n\n"
+        )
+
+    if not document_block and not user_prompt:
+        return jsonify({"response": "Veuillez joindre un document ou saisir un texte à analyser."})
+
+    # 3. Assemblage de la consigne finale
+    if document_block and not user_prompt:
+        final_prompt = f"{document_block}Consigne : Analyse ce document et explique clairement ce qu'il contient en résumé."
+    elif document_block and user_prompt:
+        final_prompt = f"{document_block}Consigne de l'utilisateur : {user_prompt}"
+    else:
+        final_prompt = user_prompt
+
+    # 4. Appel à ask_work_llm avec la mémoire utilisateur
+    memory_context = get_user_memory_context(user_id)
+    ai_reply = ask_work_llm(
+        prompt=final_prompt,
+        user_name=user_prenom,
+        model_tier=model_tier,
+        memory_context=memory_context
+    )
+
+    return jsonify({
+        "response": ai_reply,
+        "saved_doc_name": saved_doc_name
+    })
 
 
 if __name__ == "__main__":
-    cert_file = os.path.join("certs", "lorisai_server.cer")
-    key_file = os.path.join("certs", "lorisai_server.privkey.pem")
+    cert_file = os.path.join("certs", "file.cer")
+    key_file = os.path.join("certs", "file.privkey.pem")
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.connect(("8.8.8.8", 80))

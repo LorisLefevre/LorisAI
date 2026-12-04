@@ -113,63 +113,7 @@ textarea {
     font-family: inherit;
 }
 
-/* Positionnement à droite */
-/* Sidebar ancrée à droite */
-.sidebar-right {
-    order: 2;
-    width: 280px;
-    background-color: #111c44;
-    border-left: 1px solid #1e293b;
-    border-right: none !important;
-    display: flex;
-    flex-direction: column;
-    transition: width 0.3s ease, margin-right 0.3s ease;
-    overflow: hidden;
-    flex-shrink: 0;
-}
 
-/* État fermé / replié sur PC */
-.sidebar-right.collapsed {
-    width: 0 !important;
-    margin-right: 0 !important;
-    border-left: none !important;
-    visibility: hidden;
-}
-
-/* En mode mobile / petits écrans */
-@media (max-width: 768px) {
-    .sidebar-overlay {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100vw;
-        height: 100vh;
-        background: rgba(0, 0, 0, 0.5);
-        z-index: 999;
-        display: none;
-    }
-    .sidebar-overlay.active {
-        display: block;
-    }
-
-    .sidebar-right {
-        position: fixed;
-        right: -280px;
-        left: auto !important;
-        top: 0;
-        bottom: 0;
-        width: 280px;
-        transition: right 0.3s ease;
-        z-index: 1000;
-        visibility: visible !important;
-    }
-    .sidebar-right.open {
-        right: 0 !important;
-    }
-    .sidebar-right.collapsed {
-        right: -280px !important;
-    }
-}
 
 @keyframes spin {
     to { transform: rotate(360deg); }

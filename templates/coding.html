@@ -4,6 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LorisAI - Coding</title>
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem("lorisai_theme");
+            if (savedTheme === "light") {
+                document.documentElement.classList.add("light-theme");
+            }
+        })();
+    </script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=8">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style_coding.css') }}?v=6">
 </head>
@@ -11,30 +19,79 @@
     <div class="app-layout coding-layout" id="appLayout" data-user="{{ prenom }}">
         <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
+        <!-- VOLET LATÉRAL POSITIONNÉ À GAUCHE -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <button type="button" class="btn-new-chat" id="newChatBtn">
+                    <span>➕</span> Nouveau script
+                </button>
+                <button type="button" class="btn-close-sidebar" id="closeSidebarBtn" title="Fermer le menu">✕</button>
+            </div>
+            <div class="conversations-list" id="convoList"></div>
+        </aside>
+
         <!-- ZONE CENTRALE DE CODE -->
         <main class="chat-container">
             <header class="chat-header">
                 <div class="header-left">
-                    <a href="{{ url_for('index') }}" class="btn btn-back" title="Retour au Chat">
-                        💬 Chat
-                    </a>
+                    <!-- Bouton pour ouvrir la barre latérale gauche -->
+                    <button type="button" class="btn btn-icon btn-toggle-sidebar" id="toggleSidebarBtn" title="Historique des codes">
+                        ☰
+                    </button>
+
+                    <!-- Menu déroulant Espaces (Chat, Working, Fichiers) -->
+                    <div class="profile-dropdown-wrapper">
+                        <button type="button" class="btn btn-profile-menu" id="spacesMenuBtn">
+                            🚀 Espaces ▾
+                        </button>
+                        <div class="profile-dropdown-content" id="spacesDropdownContent" style="display: none; left: 0; right: auto;">
+                            <a href="{{ url_for('index') }}" class="dropdown-link" title="Retour au Chat principal">
+                                💬 Chat
+                            </a>
+                            <a href="{{ url_for('work_page') }}" class="dropdown-link" title="Espace Travail & Documents">
+                                💼 Working
+                            </a>
+                            <div class="dropdown-divider"></div>
+                            <a href="{{ url_for('generated_files') }}" class="dropdown-link" title="Voir les fichiers envoyés">
+                                📁 Fichiers
+                            </a>
+                        </div>
+                    </div>
 
                     <!-- Sélecteur de modèle pour le Coding -->
                     <select id="codeModelSelector" class="model-select-dropdown" style="margin-left: 8px; padding: 6px 10px; border-radius: 6px; background: #2b2d31; color: white; border: 1px solid #4f545c; font-size: 0.85em; cursor: pointer;">
                         <option value="cloud" selected>☁️ LorisAI Cloud (Ultra-Rapide)</option>
-                        <option value="small">LorisAI Small (1.5B)</option>
-                        <option value="medium">LorisAI Medium (3B)</option>
-                        <option value="big">LorisAI Big (7B)</option>
+                        <!-- <option value="small">⚡ LorisAI Small (1.5B)</option>
+                        <option value="medium">🧠 LorisAI Medium (3B)</option> -->
                     </select>
                 </div>
+
                 <h3 id="currentConvoHeaderTitle" class="header-center">LorisAI - Coding</h3>
+
                 <div class="header-right">
-                    <span>Connecté : <strong>{{ prenom }}</strong></span>
-                    <a href="{{ url_for('logout') }}" class="btn btn-logout">Déconnexion</a>
-                    <!-- Bouton pour ouvrir la barre latérale droite -->
-                    <button type="button" class="btn btn-icon btn-toggle-sidebar" id="toggleSidebarBtn" title="Historique des codes">
-                        ☰
-                    </button>
+                    <!-- Menu déroulant Profil / Compte -->
+                    <div class="profile-dropdown-wrapper">
+                        <button type="button" class="btn btn-profile-menu" id="profileMenuBtn">
+                            👤 {{ prenom }} ▾
+                        </button>
+                        <div class="profile-dropdown-content" id="profileDropdownContent" style="display: none;">
+                            <a href="{{ url_for('profile_Page') }}" class="dropdown-link">
+                                📝 Voir mon profil
+                            </a>
+                            <a href="{{ url_for('memory_Page') }}" class="dropdown-link">
+                                🧠 Gérer ma mémoire
+                            </a>
+                            <div class="dropdown-divider"></div>
+                            <a href="{{ url_for('logout') }}" class="dropdown-link text-danger">
+                                🚪 Déconnexion
+                            </a>
+                            <form action="{{ url_for('delete_account') }}" method="POST" id="deleteAccountForm" onsubmit="return confirm('⚠️ Êtes-vous certain de vouloir supprimer définitivement votre compte et tout votre historique ? Cette action est irréversible.');">
+                                <button type="submit" class="dropdown-link btn-link-delete">
+                                    🗑️ Supprimer le compte
+                                </button>
+                            </form>
+                        </div>
+                    </div>
                 </div>
             </header>
 
@@ -47,19 +104,8 @@
                 </div>
             </form>
         </main>
-
-        <!-- VOLET LATÉRAL POSITIONNÉ À DROITE -->
-        <aside class="sidebar sidebar-right" id="sidebar">
-            <div class="sidebar-header">
-                <button type="button" class="btn-new-chat" id="newChatBtn">
-                    <span>➕</span> Nouveau script
-                </button>
-                <button type="button" class="btn-close-sidebar" id="closeSidebarBtn" title="Fermer le menu">✕</button>
-            </div>
-            <div class="conversations-list" id="convoList"></div>
-        </aside>
     </div>
 
-    <script src="{{ url_for('static', filename='js/coding.js') }}?v=7"></script>
+    <script src="{{ url_for('static', filename='js/coding.js') }}?v=9"></script>
 </body>
 </html>

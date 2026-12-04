@@ -40,19 +40,31 @@
                     <button type="button" class="btn btn-icon btn-toggle-sidebar" id="toggleSidebarBtn" title="Menu des discussions">
                         ☰
                     </button>
-                    <a href="{{ url_for('generated_files') }}" class="btn btn-files" title="Voir les fichiers envoyés">
-                        📁 Fichiers
-                    </a>
-                    <a href="{{ url_for('coding_page') }}" class="btn btn-files" title="Espace Programmation" style="background-color: #0284c7;">
-                        💻 Coding
-                    </a>
+                    <!-- Menu déroulant Espaces (Coding, Working, Fichiers) -->
+                    <div class="profile-dropdown-wrapper">
+                        <button type="button" class="btn btn-profile-menu" id="spacesMenuBtn">
+                            🚀 Espaces ▾
+                        </button>
+                        <div class="profile-dropdown-content" id="spacesDropdownContent" style="display: none; left: 0; right: auto;">
+                            <a href="{{ url_for('coding_page') }}" class="dropdown-link" title="Espace Programmation">
+                                💻 Coding
+                            </a>
+                            <a href="{{ url_for('work_page') }}" class="dropdown-link" title="Espace Travail & Documents">
+                                💼 Working
+                            </a>
+                            <div class="dropdown-divider"></div>
+                            <a href="{{ url_for('generated_files') }}" class="dropdown-link" title="Voir les fichiers envoyés">
+                                📁 Fichiers
+                            </a>
+                        </div>
+                    </div>
+
                     <!-- Sélecteur de modèle pour le Chat -->
                     <div class="model-select-wrapper">
                         <select id="modelSelector" class="model-select-dropdown">
                             <option value="cloud" selected>☁️ LorisAI Cloud (Ultra-Rapide)</option>
-                            <option value="small">⚡ LorisAI Small (1.5B)</option>
-                            <option value="medium">🧠 LorisAI Medium (3B)</option>
-                            <option value="big">🚀 LorisAI Big (7B)</option>
+                            <!-- <option value="small">⚡ LorisAI Small (1.5B)</option>
+                            <option value="medium">🧠 LorisAI Medium (3B)</option> -->
                         </select>
                         <span class="select-chevron">▾</span>
                     </div>

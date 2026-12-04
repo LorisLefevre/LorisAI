@@ -1,0 +1,113 @@
+/* Styles spécifiques à l'espace Working (complète style.css) */
+
+.work-layout .btn-new-chat {
+    background-color: #0d9488;
+}
+
+.work-layout .btn-new-chat:hover {
+    background-color: #0f766e;
+}
+
+.work-layout .btn-primary {
+    background-color: #0d9488;
+}
+
+.work-layout .btn-primary:hover {
+    background-color: #0f766e;
+}
+
+/* Aperçu du fichier joint au-dessus de la barre de saisie */
+.doc-preview-container {
+    padding: 8px 14px;
+    background: rgba(15, 23, 42, 0.6);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    display: flex;
+    align-items: center;
+}
+
+.light-theme .doc-preview-container {
+    background: #f1f5f9;
+}
+
+.doc-preview-card {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(13, 148, 136, 0.15);
+    border: 1px solid #0d9488;
+    color: inherit;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.9em;
+}
+
+.doc-filename {
+    font-weight: 600;
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.doc-filesize {
+    font-size: 0.8em;
+    opacity: 0.75;
+}
+
+.btn-remove-doc {
+    background: transparent;
+    border: none;
+    color: #ef4444;
+    font-weight: bold;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.btn-remove-doc:hover {
+    background: rgba(239, 68, 68, 0.15);
+}
+
+/* Badge document dans une bulle utilisateur */
+.user-doc-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    font-size: 0.88em;
+    font-weight: 500;
+}
+
+.light-theme .user-doc-badge {
+    background: rgba(13, 148, 136, 0.12);
+    border-color: rgba(13, 148, 136, 0.35);
+}
+
+/* Bouton Copier la réponse */
+.copy-work-btn {
+    background: rgba(148, 163, 184, 0.15);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    color: inherit;
+    padding: 3px 9px;
+    border-radius: 5px;
+    font-size: 0.85em;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.copy-work-btn:hover {
+    background: rgba(13, 148, 136, 0.25);
+    border-color: #0d9488;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.spinner {
+    vertical-align: middle;
+}

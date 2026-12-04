@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LorisAI - Working</title>
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem("lorisai_theme");
+            if (savedTheme === "light") {
+                document.documentElement.classList.add("light-theme");
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style_work.css') }}?v=1">
+</head>
+<body>
+    <div class="app-layout work-layout" id="appLayout" data-user="{{ prenom }}">
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- VOLET LATÉRAL POSITIONNÉ À GAUCHE -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <button type="button" class="btn-new-chat" id="newChatBtn">
+                    <span>➕</span> Nouveau document
+                </button>
+                <button type="button" class="btn-close-sidebar" id="closeSidebarBtn" title="Fermer le menu">✕</button>
+            </div>
+            <div class="conversations-list" id="convoList"></div>
+        </aside>
+
+        <!-- ZONE CENTRALE DE TRAVAIL -->
+        <main class="chat-container">
+            <header class="chat-header">
+                <div class="header-left">
+                    <!-- Bouton pour ouvrir la barre latérale gauche -->
+                    <button type="button" class="btn btn-icon btn-toggle-sidebar" id="toggleSidebarBtn" title="Historique des travaux">
+                        ☰
+                    </button>
+
+                    <!-- Menu déroulant Espaces (Chat, Coding, Fichiers) -->
+                    <div class="profile-dropdown-wrapper">
+                        <button type="button" class="btn btn-profile-menu" id="spacesMenuBtn">
+                            🚀 Espaces ▾
+                        </button>
+                        <div class="profile-dropdown-content" id="spacesDropdownContent" style="display: none; left: 0; right: auto;">
+                            <a href="{{ url_for('index') }}" class="dropdown-link" title="Retour au Chat principal">
+                                💬 Chat
+                            </a>
+                            <a href="{{ url_for('coding_page') }}" class="dropdown-link" title="Espace Programmation">
+                                💻 Coding
+                            </a>
+                            <div class="dropdown-divider"></div>
+                            <a href="{{ url_for('generated_files') }}" class="dropdown-link" title="Voir les fichiers envoyés">
+                                📁 Fichiers
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Sélecteur de modèle pour Working -->
+                    <select id="workModelSelector" class="model-select-dropdown" style="margin-left: 8px; padding: 6px 10px; border-radius: 6px; background: #2b2d31; color: white; border: 1px solid #4f545c; font-size: 0.85em; cursor: pointer;">
+                        <option value="cloud" selected>☁️ LorisAI Cloud (Rédaction & Analyse)</option>
+                        <!-- <option value="small">⚡ LorisAI Small (1.5B)</option>
+                        <option value="medium">🧠 LorisAI Medium (3B)</option> -->
+                    </select>
+                </div>
+
+                <h3 id="currentConvoHeaderTitle" class="header-center">LorisAI - Working</h3>
+
+                <div class="header-right">
+                    <!-- Menu déroulant Profil / Compte -->
+                    <div class="profile-dropdown-wrapper">
+                        <button type="button" class="btn btn-profile-menu" id="profileMenuBtn">
+                            👤 {{ prenom }} ▾
+                        </button>
+                        <div class="profile-dropdown-content" id="profileDropdownContent" style="display: none;">
+                            <a href="{{ url_for('profile_Page') }}" class="dropdown-link">
+                                📝 Voir mon profil
+                            </a>
+                            <a href="{{ url_for('memory_Page') }}" class="dropdown-link">
+                                🧠 Gérer ma mémoire
+                            </a>
+                            <div class="dropdown-divider"></div>
+                            <a href="{{ url_for('logout') }}" class="dropdown-link text-danger">
+                                🚪 Déconnexion
+                            </a>
+                            <form action="{{ url_for('delete_account') }}" method="POST" id="deleteAccountForm" onsubmit="return confirm('⚠️ Êtes-vous certain de vouloir supprimer définitivement votre compte et tout votre historique ? Cette action est irréversible.');">
+                                <button type="submit" class="dropdown-link btn-link-delete">
+                                    🗑️ Supprimer le compte
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Bouton Bascule Thème Clair / Sombre -->
+                    <button type="button" id="themeToggleBtn" class="btn btn-icon btn-theme-toggle" title="Basculer le thème">
+                        🌓
+                    </button>
+                </div>
+            </header>
+
+            <div class="chat-box" id="workChatBox"></div>
+
+            <!-- Formulaire de saisie avec pièce jointe document -->
+            <form class="chat-input-area" id="workForm">
+                <!-- Badge d'aperçu du fichier sélectionné -->
+                <div id="docPreviewContainer" class="doc-preview-container" style="display: none;">
+                    <div class="doc-preview-card">
+                        <span class="doc-icon">📄</span>
+                        <span id="docPreviewName" class="doc-filename">document.pdf</span>
+                        <span id="docPreviewSize" class="doc-filesize"></span>
+                        <button type="button" id="removeDocBtn" class="btn-remove-doc" title="Retirer le fichier">✕</button>
+                    </div>
+                </div>
+
+                <div class="input-controls-row">
+                    <button type="button" class="btn btn-icon btn-attach-doc" id="attachDocBtn" title="Joindre un document (.txt, .pdf, .docx, .odt, .md)">
+                        📎
+                    </button>
+                    <input type="file" id="docInput" accept=".txt,.pdf,.docx,.odt,.md,.csv,.rtf" style="display: none;">
+
+                    <textarea id="workInput" rows="1" placeholder="Joins un fichier à analyser/corriger ou écris ta demande (Entrée pour envoyer, Maj+Entrée pour saut de ligne)..." autocomplete="off"></textarea>
+                    <button type="submit" class="btn btn-primary" id="workSendBtn">Envoyer</button>
+                </div>
+            </form>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/work.js') }}?v=1"></script>
+</body>
+</html>

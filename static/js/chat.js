@@ -10,21 +10,34 @@ document.addEventListener('DOMContentLoaded', () => {
     const headerTitle = document.getElementById('currentConvoHeaderTitle');
     const modelSelector = document.getElementById('modelSelector');
 
-    const profileSelector = document.getElementById('profileSelector');
     const profileMenuBtn = document.getElementById("profileMenuBtn");
     const profileDropdownContent = document.getElementById("profileDropdownContent");
+    const spacesMenuBtn = document.getElementById("spacesMenuBtn");
+    const spacesDropdownContent = document.getElementById("spacesDropdownContent");
+
     if (profileMenuBtn && profileDropdownContent) {
         profileMenuBtn.addEventListener("click", (e) => {
             e.stopPropagation();
             const isVisible = profileDropdownContent.style.display === "flex";
+            if (spacesDropdownContent) spacesDropdownContent.style.display = "none";
             profileDropdownContent.style.display = isVisible ? "none" : "flex";
         });
+    }
 
-        // Ferme le dropdown au clic en dehors
-        document.addEventListener("click", () => {
-            profileDropdownContent.style.display = "none";
+    if (spacesMenuBtn && spacesDropdownContent) {
+        spacesMenuBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const isVisible = spacesDropdownContent.style.display === "flex";
+            if (profileDropdownContent) profileDropdownContent.style.display = "none";
+            spacesDropdownContent.style.display = isVisible ? "none" : "flex";
         });
     }
+
+    // Ferme tous les dropdowns au clic en dehors
+    document.addEventListener("click", () => {
+        if (profileDropdownContent) profileDropdownContent.style.display = "none";
+        if (spacesDropdownContent) spacesDropdownContent.style.display = "none";
+    });
 
 
     const themeToggleBtn = document.getElementById('themeToggleBtn');
@@ -570,7 +583,7 @@ document.addEventListener('DOMContentLoaded', () => {
         userInput.disabled = true;
         sendBtn.disabled = true;
 
-        const tierLabels = { small: "1.5B", medium: "3B", big: "7B" };
+        const tierLabels = { small: "1.5B", medium: "3B", big: "7B", cloud: "Cloud" };
 
         // Bulle d'attente avec chronomètre précis
         const loadingBubble = document.createElement("div");
