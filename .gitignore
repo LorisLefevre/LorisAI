@@ -11,11 +11,6 @@
 *.pyc
 *.pt
 server.py
-modules/vision.py
-modules/qa_analyzer.py
-modules/breast_estimator.py
-modules/clothing_analyzer.py
-modules/texture_material.py
 /certs/
 /venv/
 .venv/
