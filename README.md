@@ -1,3 +1,5 @@
+[🇫🇷 Version française](README.md) | [🇬🇧 English version](README.en.md)
+
 # LorisAI
 ## Présentation du projet
 LorisAI est une suite web d'assistants personnels d'intelligence artificielle codée en Python. 
@@ -103,6 +105,7 @@ Lorsqu'un fichier est envoyé avec un prompt demandant un ajustement ou une corr
 📄server.py/server_web.py
 🔐.env (seule la version d'exemple est sur le github)
 📄README.md
+📄README.en.md
 ```
 ## Base de données
 La base de données de LorisAI est une base de données locale. Cela signifie que les données ne sont pas sauvegardées dans une serveur cloud.
